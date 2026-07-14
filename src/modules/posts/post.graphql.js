@@ -1,4 +1,14 @@
-const { listPosts, listDrafts, searchPosts, getPostById, createPost, updatePost, deletePost, listPostsCount} = require("./post.service");
+const {
+  listPosts,
+  listDrafts,
+  searchPosts,
+  getPostById,
+  incrementPostView,
+  createPost,
+  updatePost,
+  deletePost,
+  listPostsCount,
+} = require("./post.service");
 
 const postTypeDefs = `#graphql
   type Post {
@@ -14,6 +24,7 @@ const postTypeDefs = `#graphql
     visibility: String!
     status: String!
     publishDate: String!
+    viewCount: Int!
     createdAt: String!
     updatedAt: String!
   }
@@ -44,6 +55,7 @@ const postTypeDefs = `#graphql
     addPost(input: PostInput!): Post!
     updatePost(id: ID!, input: PostInput!): Post!
     deletePost(id: ID!): Boolean!
+    incrementPostView(id: ID!): Post!
   }
 `;
 
@@ -58,6 +70,7 @@ const postResolvers = {
     tags: (post) => post.tags || [],
     visibility: (post) => post.visibility || "public",
     status: (post) => post.status || "published",
+    viewCount: (post) => post.viewCount ?? 0,
     publishDate: (post) => {
       const value = post.publishDate || post.createdAt;
       return value ? new Date(value).toISOString() : new Date().toISOString();
@@ -79,12 +92,13 @@ const postResolvers = {
     drafts: async () => listDrafts(),
     post: async (_, { id }) => getPostById(id),
     searchPosts: async (_, { query }) => searchPosts(query),
-    postCount:async()=>listPostsCount()
+    postCount: async () => listPostsCount(),
   },
   Mutation: {
     addPost: async (_, { input }) => createPost(input),
     updatePost: async (_, { id, input }) => updatePost({ id, ...input }),
     deletePost: async (_, { id }) => deletePost({ id }),
+    incrementPostView: async (_, { id }) => incrementPostView(id),
   },
 };
 

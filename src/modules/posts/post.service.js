@@ -115,6 +115,25 @@ const getPostById = async (id) => {
   return post;
 };
 
+const incrementPostView = async (id) => {
+  assertNonEmpty(id, "ID");
+  assertValidPostId(id);
+
+  const post = await Post.findByIdAndUpdate(
+    id,
+    { $inc: { viewCount: 1 } },
+    { new: true }
+  ).lean();
+
+  if (!post) {
+    throw new GraphQLError("Post not found.", {
+      extensions: { code: "NOT_FOUND" },
+    });
+  }
+
+  return post;
+};
+
 const assertPublishableContent = (content) => {
   const plain = content?.replace(/<[^>]+>/g, "").trim();
   if (!plain) {
@@ -188,8 +207,9 @@ module.exports = {
   listDrafts,
   searchPosts,
   getPostById,
+  incrementPostView,
   createPost,
   updatePost,
   deletePost,
-  listPostsCount
+  listPostsCount,
 };
