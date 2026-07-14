@@ -65,6 +65,13 @@ const normalizePostInput = (input = {}) => ({
 const listPosts = async () =>
   Post.find({ status: "published" }).sort({ publishDate: -1, createdAt: -1 }).lean();
 
+const listPostsCount = async () =>{
+ return  Post.countDocuments({ status: "published" });
+}
+ 
+
+
+
 const listDrafts = async () =>
   Post.find({ status: "draft" }).sort({ updatedAt: -1, createdAt: -1 }).lean();
 
@@ -184,4 +191,5 @@ module.exports = {
   createPost,
   updatePost,
   deletePost,
+  listPostsCount
 };

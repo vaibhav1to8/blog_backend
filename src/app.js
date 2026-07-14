@@ -6,8 +6,9 @@ const multer = require("multer");
 const { ApolloServer } = require("@apollo/server");
 const { expressMiddleware } = require("@as-integrations/express5");
 const { typeDefs, resolvers } = require("./graphql/schema");
+const { errorHandler } = require("./middleware/errorHandler");
 
-const uploadDir = path.join(__dirname, "../../frontend/public/images/uploads");
+const uploadDir = path.join(__dirname, "../uploads");
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
 
 fs.mkdirSync(uploadDir, { recursive: true });
@@ -28,17 +29,11 @@ const upload = multer({
       callback(null, true);
       return;
     }
-    callback(new Error("Only JPG, PNG, or WEBP images are allowed."));
+    const error = new Error("Only JPG, PNG, or WEBP images are allowed.");
+    error.status = 400;
+    callback(error);
   },
 });
-
-const getUploadErrorMessage = (error) => {
-  if (error?.code === "LIMIT_FILE_SIZE") {
-    return "Image must be 5MB or smaller.";
-  }
-
-  return error?.message || "Image upload failed. Please try again.";
-};
 
 const startHttpServer = async ({ port }) => {
   const app = express();
@@ -49,15 +44,17 @@ const startHttpServer = async ({ port }) => {
   app.use(express.json());
   app.use("/images/uploads", express.static(uploadDir));
 
-  app.post("/upload", (req, res) => {
+  app.post("/upload", (req, res, next) => {
     upload.single("image")(req, res, (error) => {
       if (error) {
-        res.status(400).json({ error: getUploadErrorMessage(error) });
+        next(error);
         return;
       }
 
       if (!req.file) {
-        res.status(400).json({ error: "No image file provided." });
+        const missingFileError = new Error("No image file provided.");
+        missingFileError.status = 400;
+        next(missingFileError);
         return;
       }
 
@@ -66,6 +63,9 @@ const startHttpServer = async ({ port }) => {
   });
 
   app.use("/", expressMiddleware(apolloServer));
+
+  // Must be registered after all routes
+  app.use(errorHandler);
 
   await new Promise((resolve) => {
     app.listen(port, resolve);

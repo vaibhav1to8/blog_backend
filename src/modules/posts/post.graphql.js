@@ -1,4 +1,4 @@
-const { listPosts, listDrafts, searchPosts, getPostById, createPost, updatePost, deletePost } = require("./post.service");
+const { listPosts, listDrafts, searchPosts, getPostById, createPost, updatePost, deletePost, listPostsCount} = require("./post.service");
 
 const postTypeDefs = `#graphql
   type Post {
@@ -37,6 +37,7 @@ const postTypeDefs = `#graphql
     drafts: [Post!]!
     post(id: ID!): Post!
     searchPosts(query: String!): [Post!]!
+    postCount:Int!
   }
 
   extend type Mutation {
@@ -78,6 +79,7 @@ const postResolvers = {
     drafts: async () => listDrafts(),
     post: async (_, { id }) => getPostById(id),
     searchPosts: async (_, { query }) => searchPosts(query),
+    postCount:async()=>listPostsCount()
   },
   Mutation: {
     addPost: async (_, { input }) => createPost(input),
